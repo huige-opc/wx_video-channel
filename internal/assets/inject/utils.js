@@ -190,6 +190,10 @@ var WXU = (() => {
         duration = media.videoPlayLen * 1000;
       }
 
+      // 解密脚本:单视频必须优先用 decryptKey(decodeKey 常为无效值),并上报两值便于核对
+      try {
+        __wx_log({ msg: '🧩 [decrypt] decodeKey<' + (media.decodeKey || '') + '> decryptKey<' + (media.decryptKey || '') + '> id<' + feed.id + '>' });
+      } catch (e) {}
       return {
         ...feed,
         type: "media",
@@ -199,7 +203,8 @@ var WXU = (() => {
         url: media.url + media.urlToken,
         originalUrl: media.url,
         urlToken: media.urlToken || "",
-        key: media.decodeKey,
+        key: media.decodeKey || media.decryptKey || "",
+        decryptKey: media.decryptKey || "",
         cover_url: media.coverUrl,
         coverUrl: media.thumbUrl,
         thumbUrl: media.thumbUrl,

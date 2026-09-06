@@ -572,7 +572,7 @@ WXE.onUserLiveReplayLoaded(function (feeds) {
       originalUrl: media ? (media.url || '') : '',
       urlToken: media ? (media.urlToken || '') : '',
       size: media ? (media.fileSize || 0) : 0,
-      key: media ? (media.decodeKey || '') : '',
+      key: media ? (media.decodeKey || media.decryptKey || '') : '',
       duration: duration,
       spec: media ? media.spec : [],
       nickname: item.contact ? item.contact.nickname : '',

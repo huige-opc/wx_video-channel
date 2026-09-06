@@ -7,6 +7,31 @@ console.log('[decrypt.js] 加载视频解密模块');
 window.VTS_WASM_URL = "https://res.wx.qq.com/t/wx_fed/cdn_libs/res/decrypt-video-core/1.3.0/wasm_video_decode.wasm";
 window.MAX_HEAP_SIZE = 33554432;
 
+// ==================== 解密脚本:hook 微信页面真实 seed（不改原行为，仅上报）====================
+(function () {
+  var __wx_seed_hooked = false;
+  function __wx_hook_isaac() {
+    if (__wx_seed_hooked) return;
+    if (!window.Module || !window.Module.WxIsaac64) return; // Module 未就绪，稍后再试
+    __wx_seed_hooked = true;
+    var Orig = window.Module.WxIsaac64;
+    var Hooked = function (seed) {
+      try {
+        var s = String(seed == null ? '' : seed);
+        __wx_log({ msg: '🔑 [seed_hook] 微信页面 WxIsaac64(seed<' + s + '>)' });
+        // 记录到 window 供后续取用
+        window.__wx_real_decrypt_seed = s;
+      } catch (e) {}
+      return new Orig(seed);
+    };
+    Hooked.prototype = Orig.prototype;
+    window.Module.WxIsaac64 = Hooked;
+    __wx_log({ msg: '🔑 [seed_hook] hook 已安装，等待微信播放...' });
+  }
+  var __wx_seed_timer = setInterval(__wx_hook_isaac, 250);
+  setTimeout(function () { clearInterval(__wx_seed_timer); }, 30000);
+})();
+
 var decryptor_array;
 var decryptor;
 var __decrypt_loaded__ = false;
