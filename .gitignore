@@ -1,2 +1,4 @@
 .trash/
 downloads/
+config.yaml
+hardware_fingerprint.json
