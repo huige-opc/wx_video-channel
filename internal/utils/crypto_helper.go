@@ -95,6 +95,24 @@ func DecryptFileInPlace(filePath string, key string, decryptorPrefixStr string, 
 	return nil
 }
 
+// DecryptFileInPlaceWithFallback 先按主 key 解密，若 MP4 头校验失败则用备用 key 再试一次。
+// 解决同一视频"原始档 / 分辨率档各用不同解密 key"的问题（err 传回给调用方区分失败原因）。
+func DecryptFileInPlaceWithFallback(filePath string, key string, fallbackKey string, decryptorPrefixStr string, prefixLenInput int) error {
+	err := DecryptFileInPlace(filePath, key, decryptorPrefixStr, prefixLenInput)
+	if err == nil {
+		return nil
+	}
+	if fallbackKey != "" && fallbackKey != key {
+		Info("🔁 主 key 校验失败，改用备用 key 重试（fallback<...>）: %v", err)
+		err2 := DecryptFileInPlace(filePath, fallbackKey, decryptorPrefixStr, prefixLenInput)
+		if err2 == nil {
+			return nil
+		}
+		return err2
+	}
+	return err
+}
+
 // ParseKey parses a key string into uint64 seed
 func ParseKey(key string) (uint64, error) {
 	if seed, err := strconv.ParseUint(key, 10, 64); err == nil {

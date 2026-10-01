@@ -49,6 +49,7 @@ type DownloadVideoRequest struct {
 	UserAgent    string            `json:"userAgent"`
 	Headers      map[string]string `json:"headers"`
 	Key          string            `json:"key"`        // 解密key（可选）
+	DecryptKey   string            `json:"decryptKey"` // 备用解密key（原始档/分辨率档可能不同）
 	ForceSave    bool              `json:"forceSave"`  // 是否强制保存（即使文件已存在）
 	Resolution   string            `json:"resolution"` // 分辨率字符串（如 "1080x1920" 或 "1080p"）
 	Width        int               `json:"width"`      // 视频宽度（可选）
@@ -97,30 +98,19 @@ func normalizeOriginalVideoURL(raw string) string {
 }
 
 func compactOriginalVideoURL(raw string) string {
+	// 微信视频号直链现强制校验 basedata/sign/svrbypass 等防篡改签名参数。
+	// 若只保留 encfilekey+token 会缺签名被服务端拒收，导致下载 0 字节失败。
+	// 因此不再压缩，仅移除原画标记 X-snsvideoflag=original，其余参数全部保留。
 	parsed, err := url.Parse(raw)
 	if err != nil {
-		return raw
+		return strings.ReplaceAll(raw, "&X-snsvideoflag=original", "")
 	}
 	query := parsed.Query()
 	if query.Get("X-snsvideoflag") == "original" {
 		query.Del("X-snsvideoflag")
 	}
-	filekey := strings.TrimSpace(query.Get("encfilekey"))
-	token := strings.TrimSpace(query.Get("token"))
-	if filekey == "" || token == "" {
-		parsed.RawQuery = query.Encode()
-		return parsed.String()
-	}
-	cleaned := url.URL{
-		Scheme: parsed.Scheme,
-		Host:   parsed.Host,
-		Path:   parsed.Path,
-	}
-	cleanQuery := url.Values{}
-	cleanQuery.Set("encfilekey", filekey)
-	cleanQuery.Set("token", token)
-	cleaned.RawQuery = cleanQuery.Encode()
-	return cleaned.String()
+	parsed.RawQuery = query.Encode()
+	return parsed.String()
 }
 
 func NormalizeDownloadURL(videoURL string, fileFormat string) (string, downloadVideoMode) {
@@ -1490,7 +1480,7 @@ func (h *UploadHandler) HandleDownloadVideo(Conn *SunnyNet.HttpConn) bool {
 
 		if needDecrypt {
 			utils.Info("🔐 [视频下载] 开始解密...")
-			if err := utils.DecryptFileInPlace(actualPath, req.Key, "", 0); err != nil {
+			if err := utils.DecryptFileInPlaceWithFallback(actualPath, req.Key, req.DecryptKey, "", 0); err != nil {
 				utils.Error("❌ [视频下载] 解密失败: %v", err)
 				_ = os.Remove(actualPath)
 				if h.wsHub != nil {

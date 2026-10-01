@@ -44,7 +44,7 @@ If Not procsAlive Then
 End If
 
 If Not skipGuard Then
-    wshShell.Run "http://127.0.0.1:2025/console", 1, False
+    ' 辉哥 2026-09-09：不再自动打开浏览器控制台。微信视频页点「下载」即可，控制台仅供备用/看进度，需要时手动访问 http://127.0.0.1:2025/console
     guardRunning = False
     Set guardProcs = wmi.ExecQuery("SELECT * FROM Win32_Process WHERE Name='wscript.exe'")
     For Each gp In guardProcs

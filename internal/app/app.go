@@ -117,7 +117,14 @@ func (app *App) initDownloadRecords() error {
 	}
 
 	// Initialize Database
-	dbPath := filepath.Join(downloadsDir, "records.db")
+	// 数据库放程序根目录 data/ 下，避免污染 downloads/（用户下载产物目录）导致被误删；
+	// database.Initialize 会自动 MkdirAll 创建 data/ 目录。
+	exePath, err := os.Executable()
+	if err != nil {
+		return fmt.Errorf("获取程序路径失败: %v", err)
+	}
+	dataDir := filepath.Join(filepath.Dir(exePath), "data")
+	dbPath := filepath.Join(dataDir, "records.db")
 	if err := database.Initialize(&database.Config{DBPath: dbPath}); err != nil {
 		return fmt.Errorf("初始化数据库失败: %v", err)
 	}

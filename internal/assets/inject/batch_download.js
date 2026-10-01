@@ -418,6 +418,8 @@ function __export_batch_video_list__() {
       cgiId: cgiId,           // [新增] 接口ID
       url: v.url || (media && (media.url + (media.urlToken || ''))),
       key: v.key || (media && (media.decodeKey || media.decryptKey)) || '',
+      // 备用解密 key：原始档/分辨率档可能用不同 key，供后端解不开主 key 时回退
+      decryptKey: (media && media.decryptKey) || '',
       coverUrl: v.coverUrl || v.thumbUrl || (media && media.thumbUrl),
       duration: v.duration || (media && (media.videoPlayLen * 1000 || media.durationMs)),
       size: v.size || (media && media.fileSize),
@@ -866,6 +868,7 @@ async function __batch_download_selected__() {
         userAgent: navigator.userAgent || '',
         sourceUrl: location.href,
         key: video.key || '',
+        decryptKey: video.decryptKey || '',
         resolution: normalizedDownload.resolution || '',
         width: normalizedDownload.width || 0,
         height: normalizedDownload.height || 0,

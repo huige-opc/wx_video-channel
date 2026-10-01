@@ -176,3 +176,5 @@ require (
 	modernc.org/sqlite v1.33.1 // indirect
 	zombiezen.com/go/sqlite v1.4.0 // indirect
 )
+
+replace github.com/anacrolix/go-libutp => D:/tmp/libutp-fix

@@ -327,6 +327,7 @@ func (h *BatchHandler) HandleBatchStart(Conn *SunnyNet.HttpConn) bool {
 			UserAgent:       firstNonEmpty(v.UserAgent, defaultUserAgent),
 			SourceURL:       firstNonEmpty(v.SourceURL, defaultSourceURL),
 			Key:             v.GetKey(),
+			DecryptKey:      v.DecryptKey,
 			DecryptorPrefix: v.DecryptorPrefix,
 			PrefixLen:       v.PrefixLen,
 			FileFormat:      v.FileFormat,
@@ -776,7 +777,7 @@ func (h *BatchHandler) downloadVideoOnce(ctx context.Context, task *BatchTask, d
 	needDecrypt := task.Key != "" || (task.DecryptorPrefix != "" && task.PrefixLen > 0)
 	if needDecrypt {
 		utils.Info("🔐 [批量下载] 开始解密视频...")
-		if err := utils.DecryptFileInPlace(actualPath, task.GetKey(), task.DecryptorPrefix, task.PrefixLen); err != nil {
+		if err := utils.DecryptFileInPlaceWithFallback(actualPath, task.GetKey(), task.DecryptKey, task.DecryptorPrefix, task.PrefixLen); err != nil {
 			h.cleanupTaskArtifacts(task.GopeedTaskID, actualPath, true)
 			task.GopeedTaskID = ""
 			return "", fmt.Errorf("解密失败: %v", err)

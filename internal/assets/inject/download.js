@@ -279,16 +279,11 @@ function __wx_channels_build_original_video_url__(rawUrl) {
 
   try {
     var parsed = new URL(source);
-    var filekey = (parsed.searchParams.get('encfilekey') || '').trim();
-    var token = (parsed.searchParams.get('token') || '').trim();
-    if (!filekey || !token) {
-      return source;
-    }
-
-    var cleaned = new URL(parsed.origin + parsed.pathname);
-    cleaned.searchParams.set('encfilekey', filekey);
-    cleaned.searchParams.set('token', token);
-    return cleaned.toString();
+    // 原始档必须保留 basedata/sign/web/extg/svrbypass/svrnonce 等 CDN 签名参数，
+    // 只去掉 X-snsvideoflag 档位标记，否则 CDN 校验失败导致 0% 下载被拒。
+    // （与后端 upload.go 的 normalizeOriginalVideoURL 逻辑保持一致：仅移除 original 标记，其余参数全保留）
+    parsed.searchParams.delete('X-snsvideoflag');
+    return parsed.toString();
   } catch (err) {
     __wx_log({ msg: '⚠️ 原始视频链接归一化失败<' + (err && err.message ? err.message : err) + '>' });
     return source;
@@ -425,6 +420,7 @@ async function __wx_channels_handle_click_download__(spec) {
       'Origin': location.origin || 'https://channels.weixin.qq.com'
     },
     key: _profile.key || '',
+    decryptKey: _profile.decryptKey || '',
     forceSave: false,
     resolution: normalized.resolution,
     width: normalized.width,

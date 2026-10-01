@@ -18,6 +18,10 @@ go build -mod=mod "-ldflags=-s -w -extldflags -Wl,--allow-multiple-definition" -
 - `-Wl,--allow-multiple-definition` 是关键：让两套 sqlite 共用同一实现，绕过符号冲突。实测不破坏下载功能。
 - 编译环境：Go `C:\Users\LH\sdk\go1.26.2`；gcc `C:\Users\LH\winlibs\mingw64\bin\gcc.exe`；CGO_ENABLED=1。系统 PATH 无 Go/gcc，需手动 export。
 
+## 原始视频"下载0%失败"判据（先于解密排查）
+
+**同视频分辨率能下、原始档 0% 就 `download task failed`** → 大概率是前端砍了 CDN 签名参数，**不是解密**。判据见 `memory/wx-channel-original-url-strip-fix.md`：对比日志 `[视频信息]`(完整URL) vs `[视频链接]`(实际下载URL)，若后者丢了 `basedata/sign/web/extg/svrbypass` → 是 `download.js __wx_channels_build_original_video_url__` 砍参。修法：保留全部参数只删 `X-snsvideoflag`。
+
 ## 原始视频解密（重要）
 
 - **原始视频（原始档）**：微信加密，需解密。**分辨率/画质档**：明文不需解密。
