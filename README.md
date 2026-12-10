@@ -1,260 +1,151 @@
-# wx_video-channel · 蝴蝶号下载与转录工具
+# wx_video-channel · 微信视频号下载助手
 
-在微信**蝴蝶号**里点一下下载，自动得到 视频 + 音频 + AI 清洗后的逐字稿。
+在微信「视频号」里点一下「下载」，视频直接存到本地；需要逐字稿时，还可用附带的脚本抽音频、转文字、AI 清洗成稿。
 
----
-
-> **适用范围**
->
-> | 场景 | 支持吗？ |
-> |---|---|
-> | **蝴蝶号**（侧边栏"蝴蝶号"入口的视频）| ✅ 本工具 |
-> | 公众号文章里嵌的视频 | ❌ 使用 butterfly-article-dl |
-> | 朋友圈视频 | ❌ |
-> | 小程序视频 | ❌ |
+> 原理：SunnyNet 只注入微信扩展进程 `WeChatAppEx.exe`，拦截视频号页面的流量完成下载，不修改系统全局代理，不影响其他软件上网。
 
 ---
 
-## 快速上手（3 分钟）
+## 三步上手
 
-```
-蝴蝶号看到好视频
-   ↓ ① 双击 start.vbs 启动下载器（UAC 点"是"）
-   ↓ ② 在蝴蝶号播放页点"下载"按钮
-   ↓ ③ 全自动：抽音频 → 转文字 → AI 洗稿
-   ↓ ④ 每个视频目录最终留 3 个文件：mp4 + mp3 + _清洗版.md
-```
+1. **启动**：双击 `start.vbs`，UAC 弹窗点「是」（必须管理员运行）。
+2. **重开微信**：托盘右键「退出」完全关闭微信，再重新打开并登录。
+3. **下载**：微信左侧点「视频号」→ 播放任意视频 → 点下方「下载」。
 
-全程无需手动操作。下载后后台自动完成抽音频、转文字、AI 清洗三步。
+启动约 3 秒后生效。程序在后台运行，没有窗口；需要看进度时，浏览器手动打开 <http://127.0.0.1:2025/console>（控制台仅供查看/备用）。
 
----
-
-## 首次配置（只做一次）
-
-### 环境要求
-
-| 组件 | 要求 |
-|---|---|
-| Windows | Win10/11 x64 |
-| Python | 3.9+ |
-| 微信 PC 版 | 3.9+ |
-| ffmpeg | 需自行下载放入 `bin/` 目录（[下载地址](https://ffmpeg.org/download.html)） |
-
-### 启动下载器
-
-1. 双击 `start.vbs`（UAC 弹窗点"是"——必须管理员启动）
-2. 首次会弹出证书安装提示，全部选**是**
-3. 3-5 秒后浏览器自动打开 `http://127.0.0.1:2025/console`
-
-### 让微信生效
-
-1. **完全退出微信**（右下角托盘 → 右键 → 退出，不是关闭窗口）
-2. 重新打开微信并登录
-3. 侧边栏点"**蝴蝶号**"
-4. 播放任意视频 → 下方按钮栏应出现**下载**图标
-
-### 百度语音识别（转文字必须）
-
-在 `transcribe.py` 头部配置百度语音识别 API：
-
-```bash
-set WX_CHANNEL_BAIDU_ASR_KEY=你的Key
-set WX_CHANNEL_BAIDU_ASR_SECRET=你的Secret
-```
-
-- 使用短语音识别 API（免费额度 5 万次/日）
-- 长音频自动切成 55 秒一段循环调用
-
-### AI 清洗（可选但推荐）
-
-在 `config.yaml` 中配置 LLM API：
-
-```yaml
-llm_api_key: "sk-你的API密钥（支持DeepSeek/硅基流动等OpenAI兼容接口）"
-llm_api_base: "https://api.deepseek.com/v1"
-llm_model: "deepseek-chat"
-```
-
----
-
-## 日常使用
-
-**Step 1：** 双击 `start.vbs` 启动下载器（已在运行则跳过）
-
-**Step 2：** 微信蝴蝶号 → 打开视频 → 点**下载**按钮
-
-**Step 3（自动）：** 文件保存到 `downloads/` → 自动抽 mp3 → 调百度 API 转文字
-
-**Step 4（自动）：** AI 自动清洗逐字稿 → 生成 `xxx_清洗版.md`
-
-最终每个视频目录：
+文件默认保存到：
 
 ```
 downloads/{作者名}/
-├── xxx.mp4          视频
-├── xxx.mp3          音频
-└── xxx_清洗版.md    AI 清洗后的可读文稿
+├── xxx.mp4        视频（原始画质）
+├── xxx.mp3        音频（运行「抽取音频.bat」后生成）
+└── xxx_清洗版.md  逐字稿（运行转写 / 清洗脚本后生成）
 ```
 
-### 手动停止
-
-- 任务管理器结束 `蝴蝶号下载助手.exe`
-- 或双击 `butterfly-stop.lnk`
-- 直接关机也不会留下任何残留
+**停止**：任务管理器结束 `蝴蝶号下载助手.exe`，或双击 `butterfly-stop.lnk`。
 
 ---
 
-## 目录结构
+## 环境要求
 
+| 组件 | 要求 | 说明 |
+|---|---|---|
+| 系统 | Windows 10 / 11 x64 | 仅支持 Windows |
+| 微信 PC 版 | 4.x（实测 4.2.0.53） | 视频号页面需能正常播放 |
+| 权限 | 管理员 | 注入微信进程、装证书需要 |
+| Python 3.9+ | 可选 | 只有转写 / 清洗脚本需要，纯下载不需要 |
+| ffmpeg | 发布包自带 | 从源码运行需自行放入 `bin/` |
+
+首次启动会弹出证书安装提示，全部选「是」——证书只用于本机解密视频号流量，装在「受信任的根证书颁发机构」。
+
+如果程序被杀毒软件 / 电脑管家拦截，请把整个文件夹加入白名单，尤其是 `蝴蝶号下载助手.exe`。
+
+---
+
+## 可选：抽音频、转文字、AI 清洗
+
+不做这一步也能正常下载，只是只有 mp4 文件。需要 Python 3.9+ 和 API 密钥。
+
+1. **抽音频**：双击 `抽取音频.bat`，把 `downloads/` 里的视频批量转成 mp3（用 `bin/ffmpeg.exe`）。
+2. **转文字**（百度语音识别，需先设环境变量）：
+
+```bash
+setx WX_CHANNEL_BAIDU_ASR_KEY "你的Key"
+setx WX_CHANNEL_BAIDU_ASR_SECRET "你的Secret"
 ```
-wx_video-channel/
-├── cmd/                 # 命令行入口
-├── internal/            # 核心逻辑
-│   ├── api/             #   API 路由
-│   ├── app/             #   应用主逻辑
-│   ├── assets/          #   静态资源
-│   ├── cloud/           #   云端管理
-│   └── config/          #   配置读取
-├── pkg/                 # Go 工具包
-├── web/                 # Web 管理界面
-├── scripts/             # 构建脚本
-├── bin/                 # ffmpeg（需自行下载）
-├── downloads/           # 下载文件输出目录
-│
-├── start.vbs            # 启动（管理员权限 + 打开控制台）
-├── stop.vbs             # 停止
-├── guard.vbs            # 后台看门狗
-├── butterfly-start.lnk  # 桌面快捷方式（启动）
-├── butterfly-stop.lnk   # 桌面快捷方式（停止）
-│
-├── config.yaml          # 配置文件
-├── config.yaml.example  # 配置示例
-│
-├── transcribe.py        # 百度语音转文字
-├── extract_audio.py     # 视频抽音频
-├── clean.py             # AI 清洗逐字稿
-├── 抽取音频.bat          # 批量抽音频
-├── 转文字.bat            # 批量转文字
-│
-├── SKILL.md             # AI 清洗规则
-├── go.mod / go.sum      # Go 依赖
-└── main.go              # 入口
+
+设完重开命令行，再双击 `转文字.bat`，生成同名 `.md` 原始逐字稿。
+
+3. **AI 清洗**（OpenAI 兼容接口，DeepSeek / 硅基流动均可）：
+
+```bash
+setx WX_CHANNEL_LLM_API_KEY "sk-你的密钥"
+setx WX_CHANNEL_LLM_API_BASE "https://api.deepseek.com/v1"
+setx WX_CHANNEL_LLM_MODEL "deepseek-chat"
 ```
+
+双击 `start.vbs` 后，后台看门狗每 20 秒扫描一次 `downloads/`，发现新 `.md` 会自动调用 `clean.py` 生成 `_清洗版.md`；也可以手动运行 `python clean.py`。
+
+> 密钥只放在环境变量里，不要写进文件、不要提交到 git。`config.yaml` 只保留端口和下载目录等基础配置。
 
 ---
 
 ## 常见问题
 
-### start.vbs 双击没反应？
-1. UAC 弹窗要点"是"
-2. 可能已经跑着，浏览器打开 `http://127.0.0.1:2025/console` 看看
-3. `蝴蝶号下载助手.exe` 可能被杀毒软件删了，加白名单
+### 微信视频页看不到「下载」按钮？
 
-### 蝴蝶号没有"下载"按钮？
-1. `start.vbs` 是否以管理员启动？
-2. 微信是否在下载器**之后**打开的？如果是，退出微信重开
-3. 微信版本 3.9+？
-4. 证书是否装成功？手动安装 `internal/assets/certs/SunnyRoot.cer` 到"受信任的根证书颁发机构"
+按顺序排查：
+1. `start.vbs` 是否以管理员身份启动？UAC 点了「是」吗？
+2. 微信是不是在下载器**之前**就开着的？→ 完全退出微信，重新打开。
+3. 微信版本是不是 4.x？打开某个视频号视频确认能正常播放。
+4. 下载器进程还在吗？任务管理器看有没有 `蝴蝶号下载助手.exe`；被杀软结束就加白后重新双击 `start.vbs`。
+5. 证书是否装好？重新运行 `start.vbs`，证书提示全部选「是」。
 
-### 如何手动跑后处理？
-- 双击 `抽取音频.bat` 批量补 mp3
-- 双击 `转文字.bat` 批量补 md
-- `python clean.py` 手动批量清洗
+### 下载卡在 0% 或提示失败？
+
+视频地址带时效签名，过期就下不动。重新打开这个视频播放一下，再点「下载」即可；批量任务失败的单条也这样重试。
+
+### 双击 `start.vbs` 没反应？
+
+1. UAC 弹窗必须点「是」，否则程序不会启动。
+2. 可能已经在运行了——浏览器直接打开 <http://127.0.0.1:2025/console> 看控制台。
+3. 被电脑管家 / 杀毒软件拦截：加白名单后重试。
+
+### 控制台打不开？
+
+端口被占用时，用命令查一下：
+
+```bash
+netstat -ano | findstr :2025
+```
+
+结束占用进程，或在 `config.yaml` 里换一个 `port` 后重启。
+
+### 用着用着程序自己退出了？
+
+看门狗（`guard.vbs`）检测到微信退出超过 30 秒，会自动停掉下载器，这是正常行为。重新打开微信后，再双击一次 `start.vbs` 即可。
+
+### 启动后要等几秒才能用？
+
+正常。`start.vbs` 里有 3 秒等待，给代理和注入留时间；微信里第一次播放视频号页面也会稍慢一点。
+
+### 想彻底卸载？
+
+1. 结束 `蝴蝶号下载助手.exe`，删掉文件夹。
+2. 清理证书：`certmgr.msc` →「受信任的根证书颁发机构」→「证书」→ 删除 `SunnyNet` 相关证书。
+3. 删除微信扩展缓存后重启微信。
+
+---
+
+## 进阶功能
+
+- **批量下载**：个人主页 / 合集整页勾选下载，见 `web/docs/BATCH_DOWNLOAD_GUIDE.md`
+- **评论导出**：树形评论、作者回复、置顶标记，见 `web/docs/COMMENT_CAPTURE.md`
+- **直播回放**：历史场次列表与高清回放下载（v5.7.21+）
+- **Web 控制台**：任务进度、配置、诊断，见 `web/docs/WEB_CONSOLE.md`
+- **MCP 多 Agent**：Claude Code / Codex / DSH 可直接调用查询与下载
 
 ---
 
 ## 开发者指引
 
-### 技术栈
+- 语言 Go 1.23+，网络驱动 SunnyNet，前端原生 HTML/JS
+- 编译：`go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe .`（需 gcc）
+- 调试：`go run . proxy`（管理员）/ `go run . web`
+- 目录：`cmd/` CLI 入口、`internal/` 核心逻辑、`pkg/` 下载与解密、`web/` 控制台
 
-| 层级 | 技术 |
-|---|---|
-| 语言 | Go 1.23+ |
-| 网络驱动 | SunnyNet（内核级流量拦截） |
-| 前端 | 原生 HTML + JS（Web 控制台） |
-| 语音转文字 | 百度语音识别 API |
-| AI 清洗 | OpenAI 兼容接口（DeepSeek / 硅基流动等） |
-
-### 核心架构
-
-```
-CLI 入口 (cmd/root.go)
-    ↓
-App 编排器 (internal/app/App)
-    ↓
-HTTP 代理 (SunnyNet 库)
-    ↓
-请求拦截链 → 解析蝴蝶号协议 → 解密 → 下载
-    ↓
-后处理流水线 → 抽音频 → 转文字 → AI 清洗
-```
-
-- 只注入 `WeChatAppEx.exe` 进程，不修改系统全局代理
-- 后处理队列 2 并发，依次执行
-
-### 目录结构详解
-
-| 目录 | 说明 |
-|------|------|
-| `cmd/` | CLI 命令入口（root/proxy/web/uninstall/update/version） |
-| `internal/app/` | 应用核心编排 |
-| `internal/api/` | HTTP API 路由 |
-| `internal/config/` | 配置读写（viper） |
-| `internal/cloud/` | 云端管理（Hub WebSocket） |
-| `internal/services/` | 后处理服务（post_process_service.go） |
-| `internal/assets/` | 嵌入资源（证书、注入 JS） |
-| `pkg/` | 工具包（下载引擎、解密、代理等） |
-| `web/` | Web 控制台前端 |
-| `scripts/` | 构建脚本 |
-
-### 编译
-
-```bash
-# 安装 Go 1.23+（https://go.dev/dl/）
-go build -o 蝴蝶号下载助手.exe .
-
-# 编译（带版本信息，减小体积）
-go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe .
-```
-
-### 开发调试
-
-```powershell
-# 启动代理服务（需要管理员权限）
-go run . proxy
-
-# 启动 Web 控制台（默认端口 15800）
-go run . web
-```
-
-### 二次开发
-
-1. 修改代理拦截逻辑 → `internal/api/` 下的路由处理
-2. 修改后处理流水线 → `internal/services/post_process_service.go`
-3. 修改前端界面 → `web/` 下的 HTML/JS/CSS
-4. 修改下载逻辑 → `internal/services/` 和 `pkg/` 下的下载引擎
-5. 添加新功能 → 在 `cmd/` 下新增子命令
-
-### 注意事项
-
-- 需要 Windows 系统（依赖 Windows 网络驱动）
-- 需要管理员权限运行
-- 只注入蝴蝶号进程 `WeChatAppEx.exe`，不影响其他网络流量
-- 编译前确保已安装 Go 1.23+ 和 gcc（用于网络驱动编译）
-- 调试时可用 `go run . proxy --debug` 查看详细日志
+详细文档见 [`web/docs/INDEX.md`](web/docs/INDEX.md)。
 
 ---
 
 ## 开源协议
 
-本项目基于 MIT 协议开源 - 详见 [LICENSE](LICENSE) 文件。
+本项目基于 MIT 协议开源，详见 [LICENSE](LICENSE)。
 
 ---
 
 ## 联系
 
-有问题或建议欢迎联系：
-- 微信：HgAiAgent（扫码添加，拉你进交流群）
-- 邮箱：[szlihui801@gmail.com](mailto:szlihui801@gmail.com)<｜end▁of▁thinking｜>
-
-把本工具文件夹拖到 AI 助手（Claude、ChatGPT 等），告诉它"帮我看下这个工具怎么用"，AI 会帮你搞定。
+- 微信：HgAiAgent（加好友拉交流群）
+- 邮箱：szlihui801@gmail.com

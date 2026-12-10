@@ -2,3 +2,12 @@
 downloads/
 config.yaml
 hardware_fingerprint.json
+
+# 下载的运行时大文件（ffmpeg，不入库；发布包另带）
+bin/ffmpeg.exe
+bin/ffprobe.exe
+
+# 本地工具与临时文件
+.claude/
+PREFLIGHT.md
+logs/*.log.*
