@@ -11,3 +11,5 @@ bin/ffprobe.exe
 .claude/
 PREFLIGHT.md
 logs/*.log.*
+__pycache__/
+*.pyc
