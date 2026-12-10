@@ -2,7 +2,7 @@
 
 ## 概述
 
-本文档详细说明如何从源码构建和打包蝴蝶号下载助手。
+本文档详细说明如何从源码构建和打包微信视频号下载助手。
 
 ## 前置要求
 
@@ -38,9 +38,9 @@ cd wx_channel
 
 ```bash
 # 最简单的编译方式
-go build -o 蝴蝶号下载助手.exe
+go build -o wx_channel.exe
 
-# 编译完成后会生成 蝴蝶号下载助手.exe
+# 编译完成后会生成 wx_channel.exe
 ```
 
 ### 本地 SunnyNet 依赖说明
@@ -58,10 +58,10 @@ go build -o 蝴蝶号下载助手.exe
 
 ```bash
 # Windows
-蝴蝶号下载助手.exe
+wx_channel.exe
 
 # 或指定端口
-蝴蝶号下载助手.exe -p 2025
+wx_channel.exe -p 2025
 ```
 
 ## 高级构建选项
@@ -72,7 +72,7 @@ go build -o 蝴蝶号下载助手.exe
 
 ```bash
 # 去除调试信息和符号表
-go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
+go build -ldflags="-s -w" -o wx_channel.exe
 
 # 说明：
 # -s: 去除符号表
@@ -84,7 +84,7 @@ go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
 
 ```bash
 # 在编译时注入版本号和构建时间
-go build -ldflags="-s -w -X main.Version=1.0.0 -X main.BuildTime=$(date +%Y%m%d%H%M%S)" -o 蝴蝶号下载助手.exe
+go build -ldflags="-s -w -X main.Version=1.0.0 -X main.BuildTime=$(date +%Y%m%d%H%M%S)" -o wx_channel.exe
 ```
 
 ## Windows 资源配置
@@ -108,11 +108,11 @@ go build -ldflags="-s -w -X main.Version=1.0.0 -X main.BuildTime=$(date +%Y%m%d%
         },
         "info": {
           "0409": {
-            "Comments": "蝴蝶号下载助手",
+            "Comments": "视频号下载助手",
             "CompanyName": "nobiyou",     // 公司名称
-            "FileDescription": "一个用于下载蝴蝶号内容的工具",
+            "FileDescription": "一个用于下载微信视频号内容的工具",
             "FileVersion": "1.0.0.0",
-            "ProductName": "蝴蝶号下载助手",
+            "ProductName": "视频号下载助手",
             "ProductVersion": "1.0.0.0",
             "LegalCopyright": "© 2023-2025"
           }
@@ -144,7 +144,7 @@ go-winres make
 
 ```bash
 # 生成资源文件后重新编译
-go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
+go build -ldflags="-s -w" -o wx_channel.exe
 ```
 
 ### 资源文件说明
@@ -159,7 +159,7 @@ go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
 
 ```bash
 # 1. 清理旧文件
-rm -f 蝴蝶号下载助手.exe
+rm -f wx_channel.exe
 rm -f rsrc_windows_*.syso
 
 # 2. 更新依赖（可选）
@@ -174,10 +174,10 @@ go mod vendor
 go-winres make
 
 # 5. 编译程序
-go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
+go build -ldflags="-s -w" -o wx_channel.exe
 
 # 6. 验证编译结果
-./蝴蝶号下载助手.exe --version
+./wx_channel.exe --version
 ```
 
 ### 发布版本打包
@@ -186,22 +186,22 @@ go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
 
 ```bash
 # 1. 编译程序
-go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
+go build -ldflags="-s -w" -o wx_channel.exe
 
 # 2. 创建发布目录
-mkdir -p release/wx_video-channel_v1.0.0
+mkdir -p release/wx_channel_v1.0.0
 
 # 3. 复制必要文件
-cp 蝴蝶号下载助手.exe release/wx_video-channel_v1.0.0/
-cp README.md release/wx_video-channel_v1.0.0/
-cp -r docs release/wx_video-channel_v1.0.0/
+cp wx_channel.exe release/wx_channel_v1.0.0/
+cp README.md release/wx_channel_v1.0.0/
+cp -r docs release/wx_channel_v1.0.0/
 
 # 4. 创建 ZIP 压缩包
 cd release
-zip -r wx_video-channel_v1.0.0.zip wx_video-channel_v1.0.0/
+zip -r wx_channel_v1.0.0.zip wx_channel_v1.0.0/
 
 # 或使用 7-Zip（Windows）
-# 7z a wx_video-channel_v1.0.0.zip wx_video-channel_v1.0.0/
+# 7z a wx_channel_v1.0.0.zip wx_channel_v1.0.0/
 ```
 
 ## 自动化构建脚本
@@ -213,12 +213,12 @@ zip -r wx_video-channel_v1.0.0.zip wx_video-channel_v1.0.0/
 ```batch
 @echo off
 echo ========================================
-echo 蝴蝶号下载助手 - 构建脚本
+echo 微信视频号下载助手 - 构建脚本
 echo ========================================
 echo.
 
 echo [1/4] 清理旧文件...
-if exist 蝴蝶号下载助手.exe del 蝴蝶号下载助手.exe
+if exist wx_channel.exe del wx_channel.exe
 if exist rsrc_windows_*.syso del rsrc_windows_*.syso
 
 echo [2/4] 生成 Windows 资源...
@@ -230,7 +230,7 @@ if errorlevel 1 (
 )
 
 echo [3/4] 编译程序...
-go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
+go build -ldflags="-s -w" -o wx_channel.exe
 if errorlevel 1 (
     echo 错误: 编译失败
     pause
@@ -238,12 +238,12 @@ if errorlevel 1 (
 )
 
 echo [4/4] 验证编译结果...
-蝴蝶号下载助手.exe --version
+wx_channel.exe --version
 
 echo.
 echo ========================================
 echo 构建完成！
-echo 输出文件: 蝴蝶号下载助手.exe
+echo 输出文件: wx_channel.exe
 echo ========================================
 pause
 ```
@@ -267,15 +267,15 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-variants.ps1
 
 输出文件：
 
-- `release/v<version>/wx_video-channel_v<version>.exe`
-- `release/v<version>/wx_video-channel_v<version>.zip`
-- `wx_video-channel_cloud.exe`
-- `蝴蝶号下载助手.exe`
-- `wx_video-channel_radar.exe`
-- `release/v<version>/wx_video-channel_cloud_v<version>.exe`
-- `release/v<version>/wx_video-channel_cloud_v<version>.zip`
-- `release/v<version>/wx_video-channel_radar_v<version>.exe`
-- `release/v<version>/wx_video-channel_radar_v<version>.zip`
+- `release/v<version>/wx_channel_v<version>.exe`
+- `release/v<version>/wx_channel_v<version>.zip`
+- `wx_channel_cloud.exe`
+- `wx_channel.exe`
+- `wx_channel_radar.exe`
+- `release/v<version>/wx_channel_cloud_v<version>.exe`
+- `release/v<version>/wx_channel_cloud_v<version>.zip`
+- `release/v<version>/wx_channel_radar_v<version>.exe`
+- `release/v<version>/wx_channel_radar_v<version>.zip`
 
 如果只需要普通版 + Hub 版，也可以继续使用：
 
@@ -291,12 +291,12 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build-dual.ps1
 #!/bin/bash
 
 echo "========================================"
-echo "蝴蝶号下载助手 - 构建脚本"
+echo "微信视频号下载助手 - 构建脚本"
 echo "========================================"
 echo ""
 
 echo "[1/4] 清理旧文件..."
-rm -f 蝴蝶号下载助手.exe
+rm -f wx_channel.exe
 rm -f rsrc_windows_*.syso
 
 echo "[2/4] 生成 Windows 资源..."
@@ -307,19 +307,19 @@ if [ $? -ne 0 ]; then
 fi
 
 echo "[3/4] 编译程序（Windows 版本）..."
-GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
+GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o wx_channel.exe
 if [ $? -ne 0 ]; then
     echo "错误: 编译失败"
     exit 1
 fi
 
 echo "[4/4] 显示文件信息..."
-ls -lh 蝴蝶号下载助手.exe
+ls -lh wx_channel.exe
 
 echo ""
 echo "========================================"
 echo "构建完成！"
-echo "输出文件: 蝴蝶号下载助手.exe"
+echo "输出文件: wx_channel.exe"
 echo "========================================"
 ```
 
@@ -339,7 +339,7 @@ chmod +x build.sh
 
 1. **使用 ldflags**
    ```bash
-   go build -ldflags="-s -w" -o 蝴蝶号下载助手.exe
+   go build -ldflags="-s -w" -o wx_channel.exe
    ```
 
 2. **使用 UPX 压缩**（可选）
@@ -347,7 +347,7 @@ chmod +x build.sh
    # 安装 UPX: https://upx.github.io/
    
    # 压缩可执行文件
-   upx --best --lzma 蝴蝶号下载助手.exe
+   upx --best --lzma wx_channel.exe
    
    # 注意：UPX 压缩可能被某些杀毒软件误报
    ```
@@ -363,7 +363,7 @@ chmod +x build.sh
 2. **并行编译**
    ```bash
    # 设置并行编译数量
-   go build -p 8 -o 蝴蝶号下载助手.exe
+   go build -p 8 -o wx_channel.exe
    ```
 
 3. **使用本地模块缓存**
@@ -412,7 +412,7 @@ rm rsrc_windows_*.syso
 go-winres make
 
 # 3. 重新编译
-go build -o 蝴蝶号下载助手.exe
+go build -o wx_channel.exe
 ```
 
 ### 问题 4：交叉编译失败
@@ -420,7 +420,7 @@ go build -o 蝴蝶号下载助手.exe
 **解决方案**：
 ```bash
 # 确保设置了正确的环境变量
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o 蝴蝶号下载助手.exe
+GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -o wx_channel.exe
 
 # 注意：某些依赖可能需要 CGO，如果失败尝试在目标平台编译
 ```

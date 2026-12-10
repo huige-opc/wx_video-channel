@@ -4,7 +4,7 @@
 let radarTargets = [];
 let radarEnabled = false;
 
-const radarEnabledMessage = '系统会在后台静默轮询以下博主，发现新视频后会自动推入您的下载队列。(如果博主列表为空，请先在蝴蝶号添加博主)';
+const radarEnabledMessage = '系统会在后台静默轮询以下博主，发现新视频后会自动推入您的下载队列。(如果博主列表为空，请先在视频号添加博主)';
 const radarDisabledMessage = '雷达未开启。请在 config.yaml 中将 radar_enabled 设置为 true 后重启程序，当前不会执行自动监控。';
 
 // 初始化
@@ -180,7 +180,7 @@ async function saveRadarTarget() {
     const intervalMinutes = parseInt(document.getElementById('radarInterval').value, 10);
 
     if (!authorName) return showMessage('请输入博主名称', 'warning');
-    if (!username) return showMessage('请输入蝴蝶号ID', 'warning');
+    if (!username) return showMessage('请输入视频号ID', 'warning');
     if (intervalMinutes < 5) return showMessage('监控频率不能低于5分钟', 'warning');
 
     const data = {

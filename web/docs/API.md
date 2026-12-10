@@ -2,7 +2,7 @@
 
 ## 概述
 
-蝴蝶号下载助手提供了一套完整的 HTTP API，支持视频下载、批量处理、评论列表查询等功能。
+微信视频号下载助手提供了一套完整的 HTTP API，支持视频下载、批量处理、评论列表查询等功能。
 
 ## 基础信息
 
@@ -277,8 +277,8 @@ X-Local-Auth: your_secret_token
 {
   "id": "video_id",
   "title": "视频标题",
-  "finderNickname": "蝴蝶号名称",
-  "finderCategory": "蝴蝶号分类",
+  "finderNickname": "视频号名称",
+  "finderCategory": "视频号分类",
   "officialAccountName": "公众号名称",
   "videoUrl": "视频链接",
   "pageUrl": "页面链接",
@@ -491,7 +491,7 @@ X-Local-Auth: your_secret_token
 
 **接口**：`POST /__wx_channels_api/profile`
 
-**功能**：获取蝴蝶号 Profile 信息（内部使用）
+**功能**：获取视频号 Profile 信息（内部使用）
 
 ### 2. 前端提示
 

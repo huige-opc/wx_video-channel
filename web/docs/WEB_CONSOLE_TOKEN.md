@@ -23,13 +23,13 @@
 **Windows (PowerShell):**
 ```powershell
 $env:WX_CHANNEL_WEB_CONSOLE_TOKEN = "your-secret-token-here"
-.\蝴蝶号下载助手.exe
+.\wx_channel.exe
 ```
 
 **Windows (CMD):**
 ```cmd
 set WX_CHANNEL_WEB_CONSOLE_TOKEN=your-secret-token-here
-蝴蝶号下载助手.exe
+wx_channel.exe
 ```
 
 **Linux/macOS:**

@@ -26,7 +26,7 @@ Next
 WScript.Sleep 500
 
 shell.ShellExecute scriptPath & "\" & EXE_NAME, "", scriptPath, "runas", 0
-WScript.Sleep 5000
+WScript.Sleep 3000
 
 Set check = wmi.ExecQuery("SELECT * FROM Win32_Process")
 procsAlive = False

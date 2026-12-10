@@ -114,12 +114,13 @@ function getStatusText(status) {
 // UI Navigation
 // ============================================
 let currentPage = 'dashboard';
-const validPages = ['dashboard', 'browse', 'downloads', 'batch', 'queue', 'settings', 'help', 'radar'];
+const validPages = ['dashboard', 'browse', 'downloads', 'batch', 'official-accounts', 'queue', 'settings', 'help', 'radar'];
 const pageTitles = {
     dashboard: '仪表盘',
     browse: '浏览记录',
     downloads: '下载记录',
     batch: '批量下载',
+    'official-accounts': '公众号',
     queue: '下载队列',
     settings: '设置',
     help: '帮助',
@@ -139,6 +140,9 @@ function navigateTo(page, updateHistory = true) {
             clearInterval(window.queueBatchProgressInterval);
             window.queueBatchProgressInterval = null;
         }
+    }
+    if (currentPage === 'official-accounts' && page !== 'official-accounts' && typeof clearOfficialAccountMetricSyncPoll === 'function') {
+        clearOfficialAccountMetricSyncPoll();
     }
 
     document.querySelectorAll('.nav-item').forEach(item => {
@@ -221,12 +225,14 @@ async function loadPageData(page) {
             case 'browse': await loadBrowseHistory(); break;
             case 'downloads': await loadDownloadRecords(); break;
             case 'batch':
-                if (typeof loadBatchPageContext === 'function') {
-                    await loadBatchPageContext();
-                }
                 // 检测批量下载任务并显示进度卡片
                 if (typeof checkAndShowBatchProgressForBatchPage === 'function') {
                     await checkAndShowBatchProgressForBatchPage();
+                }
+                break;
+            case 'official-accounts':
+                if (typeof loadOfficialAccounts === 'function') {
+                    await loadOfficialAccounts();
                 }
                 break;
             case 'queue': await loadDownloadQueue(); break;
@@ -509,97 +515,42 @@ async function loadHelpDoc(docName) {
 
 // 简单的 Markdown 转 HTML 转换器
 function convertMarkdownToHTML(markdown) {
-    if (!markdown) return '';
+    let html = markdown;
 
-    // 1) 先把 ```代码块``` 提取出来，用占位符替换，避免后续处理破坏它们
-    const codeBlocks = [];
-    let html = markdown.replace(/```(\w+)?\n?([\s\S]*?)```/g, (m, lang, code) => {
-        const idx = codeBlocks.length;
-        codeBlocks.push(code);
-        return `\u0000CODEBLOCK_${idx}\u0000`;
-    });
-
-    // 2) 提取行内代码 `xxx`
-    const inlineCodes = [];
-    html = html.replace(/`([^`\n]+)`/g, (m, code) => {
-        const idx = inlineCodes.length;
-        inlineCodes.push(code);
-        return `\u0000INLINE_${idx}\u0000`;
-    });
-
-    // 3) 转义 HTML
+    // 转义 HTML
     html = html.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-    // 4) 标题（先长后短，避免误匹配）
-    html = html.replace(/^###### (.*)$/gm, '<h6>$1</h6>');
-    html = html.replace(/^##### (.*)$/gm, '<h5>$1</h5>');
-    html = html.replace(/^#### (.*)$/gm, '<h4>$1</h4>');
-    html = html.replace(/^### (.*)$/gm, '<h3>$1</h3>');
-    html = html.replace(/^## (.*)$/gm, '<h2>$1</h2>');
-    html = html.replace(/^# (.*)$/gm, '<h1>$1</h1>');
+    // 代码块
+    html = html.replace(/```(\w+)?\n([\s\S]*?)```/g, '<pre><code>$2</code></pre>');
 
-    // 5) 水平线
-    html = html.replace(/^---+\s*$/gm, '<hr>');
+    // 标题
+    html = html.replace(/^### (.*$)/gim, '<h3>$1</h3>');
+    html = html.replace(/^## (.*$)/gim, '<h2>$1</h2>');
+    html = html.replace(/^# (.*$)/gim, '<h1>$1</h1>');
 
-    // 6) 引用（简易，单行）
-    html = html.replace(/^&gt; (.*)$/gm, '<blockquote>$1</blockquote>');
+    // 粗体和斜体
+    html = html.replace(/\*\*\*(.*?)\*\*\*/g, '<strong><em>$1</em></strong>');
+    html = html.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    html = html.replace(/\*(.*?)\*/g, '<em>$1</em>');
 
-    // 7) 粗体 / 斜体
-    html = html.replace(/\*\*\*([^*]+)\*\*\*/g, '<strong><em>$1</em></strong>');
-    html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-    html = html.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    // 行内代码
+    html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
 
-    // 8) 链接：指向 .md 的相对链接改成内部切换（点了在帮助面板里加载对应文档），
-    //    其他链接照常在新窗口打开
-    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (m, text, href) => {
-        // 匹配形如 xxx.md 或 ../xxx.md 或 dir/xxx.md 的相对 md 链接
-        const mdMatch = href.match(/^(?:\.\/|\.\.\/)?(?:[\w\-.\/]+\/)?([A-Za-z0-9_\-]+)\.md(#.*)?$/);
-        if (mdMatch && !/^https?:\/\//i.test(href)) {
-            const docName = mdMatch[1].toUpperCase() === 'README' ? 'INDEX' : mdMatch[1];
-            return `<a href="javascript:void(0)" onclick="loadHelpDoc('${docName}'); document.getElementById('helpDocSelect') && (document.getElementById('helpDocSelect').value='${docName}'); return false;">${text}</a>`;
+    // 链接
+    html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank">$1</a>');
+
+    // 列表
+    html = html.replace(/^\* (.*$)/gim, '<li>$1</li>');
+    html = html.replace(/^- (.*$)/gim, '<li>$1</li>');
+    html = html.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+
+    // 段落
+    html = html.split('\n\n').map(para => {
+        if (para.trim() && !para.startsWith('<')) {
+            return '<p>' + para.trim() + '</p>';
         }
-        return `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
-    });
-
-    // 9) 列表：按行处理，把连续的 - / * 行合并成 <ul>
-    const lines = html.split('\n');
-    const out = [];
-    let inList = false;
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        const m = line.match(/^\s*[-*] (.*)$/);
-        if (m) {
-            if (!inList) { out.push('<ul>'); inList = true; }
-            out.push('<li>' + m[1] + '</li>');
-        } else {
-            if (inList) { out.push('</ul>'); inList = false; }
-            out.push(line);
-        }
-    }
-    if (inList) out.push('</ul>');
-    html = out.join('\n');
-
-    // 10) 段落：把连续非块级行包成 <p>；块级元素（h/ul/pre/blockquote/hr）不动
-    const blocks = html.split(/\n{2,}/);
-    html = blocks.map(block => {
-        const t = block.trim();
-        if (!t) return '';
-        if (/^<(h\d|ul|ol|li|pre|blockquote|hr|table|div)/i.test(t)) return t;
-        if (t.startsWith('\u0000CODEBLOCK_')) return t;
-        return '<p>' + t.replace(/\n/g, '<br>') + '</p>';
-    }).filter(Boolean).join('\n');
-
-    // 11) 回填行内代码
-    html = html.replace(/\u0000INLINE_(\d+)\u0000/g, (m, idx) => {
-        const code = inlineCodes[+idx] || '';
-        return '<code>' + code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</code>';
-    });
-
-    // 12) 回填代码块
-    html = html.replace(/\u0000CODEBLOCK_(\d+)\u0000/g, (m, idx) => {
-        const code = codeBlocks[+idx] || '';
-        return '<pre><code>' + code.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</code></pre>';
-    });
+        return para;
+    }).join('\n');
 
     return html;
 }
