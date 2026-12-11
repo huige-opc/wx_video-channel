@@ -10,7 +10,6 @@ bin/ffprobe.exe
 # 本地工具与临时文件
 .claude/
 PREFLIGHT.md
-logs/*.log.*
-logs/guard.log
+logs/
 __pycache__/
 *.pyc
