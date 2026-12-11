@@ -8,6 +8,19 @@ Set shell = CreateObject("Shell.Application")
 Set wshShell = CreateObject("WScript.Shell")
 scriptPath = fso.GetParentFolderName(WScript.ScriptFullName)
 
+' --- 2026-12-12: whole orchestrator runs elevated (one UAC).
+' Without this, the terminate loop below cannot kill an already-elevated instance,
+' so a second double-click starts a duplicate that fails to bind port 2025.
+rc = wshShell.Run("cmd /c net session >nul 2>&1", 0, True)
+If rc <> 0 Then
+    argLine = ""
+    For i = 0 To WScript.Arguments.Count - 1
+        argLine = argLine & " " & Chr(34) & WScript.Arguments.Item(i) & Chr(34)
+    Next
+    shell.ShellExecute "wscript.exe", Chr(34) & WScript.ScriptFullName & Chr(34) & argLine, scriptPath, "runas", 0
+    WScript.Quit
+End If
+
 ' exe filename
 EXE_NAME = ChrW(34676) & ChrW(34678) & ChrW(21495) & ChrW(19979) & ChrW(36733) & ChrW(21161) & ChrW(25163) & ".exe"
 
